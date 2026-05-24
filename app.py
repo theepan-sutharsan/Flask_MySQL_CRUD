@@ -47,12 +47,30 @@ def create_student():
         db.session.rollback()
         return jsonify({'error': str(e)}), 400
 
+#Get all students
+@app.route('/api/students', methods=['GET'])
+def get_students():
+    students = Student.query.all()
+    student_list = []
+    for student in students:
+        student_list.append({
+            'id': student.id,
+            'full_name': student.full_name,
+            'email': student.email,
+            'age': student.age,
+            'cgpa': student.cgpa,
+            'is_active': student.is_active,
+            'joined_date': student.joined_date.strftime('%Y-%m-%d'),
+            'created_at': student.created_at.strftime('%Y-%m-%d')
+        })
+    return jsonify(student_list)
+
+
 
 
 
 
 if __name__ == '__main__':
-
 #Check Database Connection
     try:
         with app.app_context():
