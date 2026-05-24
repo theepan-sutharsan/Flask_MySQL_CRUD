@@ -1,6 +1,7 @@
-from flask import Flask
+from flask import Flask,request, jsonify
 from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import text
+from datetime import datetime
 
 app=Flask(__name__)
 
@@ -12,19 +13,43 @@ db = SQLAlchemy(app)
 
 #Student Model
 class Student(db.Model):
-  id = db.Column(db.Integer, primary_key=True)
+  __tablename__ = 'students'
+  id = db.Column(db.Integer, primary_key=True, autoincrement=True)
   full_name = db.Column(db.String(100), nullable=False)
   email = db.Column(db.String(120), unique=True, nullable=False)
   age = db.Column(db.Integer, nullable=False)
   cgpa = db.Column(db.Float, nullable=False ,default=0.0)
   is_active = db.Column(db.Boolean, default=True)
-  join_date = db.Column(db.Date, nullable=False)
-  created_at = db.Column(db.DateTime, default=db.func.current_timestamp())
+  joined_date = db.Column(db.Date, nullable=False)
+  created_at=db.Column(db.DateTime, default=datetime.utcnow())
   
-
 @app.route('/')
 def home():
     return 'Hello World!'
+
+#Create new student
+@app.route('/api/students', methods=['POST'])
+def create_student():
+    data = request.get_json()
+    try:
+        new_student = Student(
+            full_name=data['full_name'],
+            email=data['email'],
+            age=data['age'],
+            cgpa=data.get('cgpa', 0.0),
+            is_active=data.get('is_active', True),
+            joined_date=data['joined_date']
+        )
+        db.session.add(new_student)
+        db.session.commit()
+        return jsonify({'message': 'Student created successfully!'}), 201
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
+
+
+
+
 
 if __name__ == '__main__':
 
@@ -33,8 +58,11 @@ if __name__ == '__main__':
         with app.app_context():
             db.session.execute(text('SELECT 1'))
             print("Database connection successful!")
-            
-
+            try:
+                db.create_all()
+                print("Tables created successfully!")
+            except Exception as e:
+                print(f"Error creating tables: {e}")
     except Exception as e:
         print(f"Error connecting to database: {e}")
 
