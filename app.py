@@ -31,6 +31,8 @@ def home():
 @app.route('/api/students', methods=['POST'])
 def create_student():
             data = request.get_json()
+            if not data:
+                return jsonify({'error': 'No data provided'}), 400
             try:
                 new_student = Student(
                 full_name=data['full_name'],
@@ -91,6 +93,9 @@ def update_student(id):
     if not student:
         return jsonify({'error': 'Student not found'}), 404
     data = request.get_json()
+    if not data:
+        return jsonify({'error': 'No data provided'}), 400
+   
     try:
         student.full_name = data.get('full_name',student.full_name)
         student.email = data.get('email', student.email)
@@ -104,10 +109,19 @@ def update_student(id):
         db.session.rollback()
         return jsonify({'error': str(e)}), 400
 
-
-
-
-
+#Delete student by ID
+@app.route('/api/students/<int:id>', methods=['DELETE'])
+def delete_student(id):
+    student = Student.query.get(id)
+    if not student:
+        return jsonify({'error': 'Student not found'}), 404
+    try:
+        db.session.delete(student)
+        db.session.commit()
+        return jsonify({'message': 'Student deleted successfully!'})
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({'error': str(e)}), 400
 
 if __name__ == '__main__':
 #Check Database Connection
