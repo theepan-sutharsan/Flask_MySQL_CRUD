@@ -30,22 +30,23 @@ def home():
 #Create new student
 @app.route('/api/students', methods=['POST'])
 def create_student():
-    data = request.get_json()
-    try:
-        new_student = Student(
-            full_name=data['full_name'],
-            email=data['email'],
-            age=data['age'],
-            cgpa=data.get('cgpa', 0.0),
-            is_active=data.get('is_active', True),
-            joined_date=data['joined_date']
-        )
-        db.session.add(new_student)
-        db.session.commit()
-        return jsonify({'message': 'Student created successfully!'}), 201
-    except Exception as e:
-        db.session.rollback()
-        return jsonify({'error': str(e)}), 400
+            data = request.get_json()
+            try:
+                new_student = Student(
+                full_name=data['full_name'],
+                email=data['email'],
+                age=data['age'],
+                cgpa=data.get('cgpa', 0.0),
+                is_active=data.get('is_active', True),
+                joined_date=data['joined_date']
+                )
+                db.session.add(new_student)
+                db.session.commit()
+                return jsonify({'message': 'Student created successfully!'}), 201
+    
+            except Exception as e:
+                db.session.rollback()
+                return jsonify({'error': str(e)}), 400
 
 #Get all students
 @app.route('/api/students', methods=['GET'])
@@ -65,10 +66,23 @@ def get_students():
         })
     return jsonify(student_list)
 
-
-
-
-
+#Get student by ID
+@app.route('/api/students/<int:id>', methods=['GET'])
+def get_student(id):
+    
+    student = Student.query.get(id)
+    if not student:
+        return jsonify({'error': 'Student not found'}), 404
+    return jsonify({
+        'id': student.id,
+        'full_name': student.full_name,
+        'email': student.email,
+        'age': student.age,
+        'cgpa': student.cgpa,
+        'is_active': student.is_active,
+        'joined_date': student.joined_date.strftime('%Y-%m-%d'),
+        'created_at': student.created_at.strftime('%Y-%m-%d')
+    })
 
 if __name__ == '__main__':
 #Check Database Connection
